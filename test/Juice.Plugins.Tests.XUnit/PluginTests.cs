@@ -20,7 +20,7 @@ namespace Juice.Plugins.Tests.XUnit
             Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
         }
 
-        [IgnoreOnCIFact(DisplayName = "Shared scoped service has same instance for all plugins in same scope of application"), TestPriority(999)]
+        [Fact(DisplayName = "Shared scoped service has same instance for all plugins in same scope of application"), TestPriority(999)]
         public void Scoped_service_should_share_instance()
         {
             var resolver = new DependencyResolver
@@ -95,7 +95,7 @@ namespace Juice.Plugins.Tests.XUnit
 
         }
 
-        [IgnoreOnCIFact(DisplayName = "Shared transient service has different instances each plugins"), TestPriority(999)]
+        [Fact(DisplayName = "Shared transient service has different instances each plugins"), TestPriority(999)]
         public void Transient_service_should_not_share_instance()
         {
             var resolver = new DependencyResolver
@@ -171,7 +171,7 @@ namespace Juice.Plugins.Tests.XUnit
 
         }
 
-        [IgnoreOnCIFact(DisplayName = "Shared singleton service has same instance for all plugins"), TestPriority(999)]
+        [Fact(DisplayName = "Shared singleton service has same instance for all plugins"), TestPriority(999)]
         public void Singleton_service_should_share_instance()
         {
             var resolver = new DependencyResolver
@@ -249,7 +249,7 @@ namespace Juice.Plugins.Tests.XUnit
             s11.Should().NotBeSameAs(s12);
         }
 
-        [IgnoreOnCIFact(DisplayName = "Plugin should be reload"), TestPriority(999)]
+        [Fact(DisplayName = "Plugin should be reload"), TestPriority(999)]
         public void Plugin_should_be_reload()
         {
             var resolver = new DependencyResolver
@@ -338,7 +338,7 @@ namespace Juice.Plugins.Tests.XUnit
             commands.Count().Should().Be(2);
         }
 
-        [IgnoreOnCIFact(DisplayName = "Plugin should own type"), TestPriority(999)]
+        [Fact(DisplayName = "Plugin should own type"), TestPriority(999)]
         public void Plugin_should_own_type()
         {
             var resolver = new DependencyResolver
@@ -413,7 +413,7 @@ namespace Juice.Plugins.Tests.XUnit
 
         }
 
-        [IgnoreOnCIFact(DisplayName = "Plugin should load it ownned appsettings.json"), TestPriority(999)]
+        [Fact(DisplayName = "Plugin should load it ownned appsettings.json"), TestPriority(999)]
         public void Plugin_should_load_appsettings()
         {
             var resolver = new DependencyResolver
@@ -482,7 +482,7 @@ namespace Juice.Plugins.Tests.XUnit
             options?.Option1.Should().Be("pluginA");
         }
 
-        [IgnoreOnCIFact(DisplayName = "Plugin name should resolve from PluginNameAttribute"), TestPriority(999)]
+        [Fact(DisplayName = "Plugin name should resolve from PluginNameAttribute"), TestPriority(999)]
         public void Plugin_name_resolves_from_attribute()
         {
             var resolver = new DependencyResolver
@@ -515,7 +515,7 @@ namespace Juice.Plugins.Tests.XUnit
             plugins[0].Name.Should().Be("PluginA");
         }
 
-        [IgnoreOnCIFact(DisplayName = "Plugin name should fall back to directory name when no attribute"), TestPriority(999)]
+        [Fact(DisplayName = "Plugin name should fall back to directory name when no attribute"), TestPriority(999)]
         public void Plugin_name_falls_back_to_directory_when_no_attribute()
         {
             var resolver = new DependencyResolver
@@ -553,14 +553,11 @@ namespace Juice.Plugins.Tests.XUnit
 
         private string GetPluginPath(string pluginName)
         {
-            var netVersion = Environment.Version.Major;
-            _output.WriteLine("Current .NET version: {0}", netVersion);
-            // Use CurrentDirectory from resolver which is set to AppContext.BaseDirectory
-            // Build output is in: $(SolutionDir)/build/bin/$(Configuration)/Juice.Plugins.Tests.XUnit/$(TargetFramework)
-            // Plugins are copied to: $(SolutionDir)/../test/plugins/...
-            // So from bin folder, go up to build, then to parent (SolutionDir), then down to test/plugins
-            var baseDir = AppContext.BaseDirectory; // e.g., D:\Workspaces\Juice\services\plugins\build\bin\Debug\Juice.Plugins.Tests.XUnit\net9.0
-            var pluginPath = Path.GetFullPath(Path.Combine(baseDir, "..\\..\\..\\..\\..", "test", "plugins", pluginName, $"net{netVersion}.0", $"Juice.Plugins.Tests.{char.ToUpper(pluginName[0])}{pluginName.Substring(1)}.dll"));
+            var tfm = Path.GetFileName(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            // Every project builds to $(SolutionDir)/build/bin/$(Configuration)/<project>/<tfm> (Directory.Build.props),
+            // so a plugin's output sits beside this test's: ../../Juice.Plugins.Tests.<Plugin>/<tfm>
+            var project = $"Juice.Plugins.Tests.{char.ToUpper(pluginName[0])}{pluginName.Substring(1)}";
+            var pluginPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", project, tfm, project + ".dll"));
             _output.WriteLine("Looking for plugin at: {0}", pluginPath);
             return pluginPath;
         }
